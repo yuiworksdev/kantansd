@@ -22,6 +22,7 @@
   .cats button.on{ color:#fff; border-color:var(--acc); background:#23406e; }
   .chips{ display:flex; gap:6px; flex-wrap:wrap; }
   .chips button{ padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#232833; color:var(--txt); font-size:14px; }
+  .chips button.on{ background:var(--acc); border-color:var(--acc); color:#fff; font-weight:700; }
   .gen{ width:100%; padding:16px; font-size:18px; font-weight:700; border:none; border-radius:14px; background:var(--acc); color:#fff; }
   .gen:disabled{ opacity:.5; }
   .status{ text-align:center; color:var(--sub); font-size:14px; min-height:20px; margin:10px 0 0; }
@@ -91,7 +92,7 @@
   </div>
 
   <div class="card">
-    <label>描きたいもの（タグをタップで追加）</label>
+    <label>描きたいもの（タップで追加、もう一度タップで削除）</label>
     <div class="cats" id="cats"></div>
     <div class="chips" id="chips"></div>
     <div style="height:10px"></div>
@@ -100,7 +101,7 @@
     <label>入れないもの（ネガティブ）</label>
     <textarea id="neg" style="min-height:56px"></textarea>
     <div style="height:8px"></div>
-    <label>ネガティブもタップで追加</label>
+    <label>ネガティブもタップで追加／削除</label>
     <div class="cats" id="negcats"></div>
     <div class="chips" id="negchips"></div>
   </div>
@@ -336,31 +337,46 @@ function setPreset(name){
   document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on", b.dataset.p===name));
   $("sampler").value = p.sampler; $("steps").value = p.steps; $("cfg").value = p.cfg;
   $("size").value = p.size; $("neg").value = p.neg;
-  applySpec();
+  applySpec(); syncChips();
 }
 document.querySelectorAll("#presets button").forEach(b=>b.onclick=()=>setPreset(b.dataset.p));
 
+function normTags(v){ return v.replace(/\s*,\s*/g, ", ").replace(/^,\s*|\s*,$/g, "").trim(); }
+function hasTag(v, t){ return (", " + normTags(v) + ", ").includes(", " + normTags(t) + ", "); }
+function toggleTag(ta, t){
+  const nt = normTags(t);
+  let n = normTags(ta.value);
+  if(hasTag(n, nt)){
+    let w = ", " + n + ", ";
+    w = w.replace(", " + nt + ", ", ", ");
+    n = w.slice(2, -2);
+  } else {
+    n = n ? n + ", " + nt : nt;
+  }
+  ta.value = n;
+}
+function syncChips(){
+  document.querySelectorAll("#chips button").forEach(b=>b.classList.toggle("on", hasTag($("prompt").value, b.dataset.t)));
+  document.querySelectorAll("#negchips button").forEach(b=>b.classList.toggle("on", hasTag($("neg").value, b.dataset.t)));
+}
 let curCat = "人物";
 function renderCats(){
   $("cats").innerHTML = Object.keys(TAGS).map(c=>`<button data-c="${c}" class="${c===curCat?'on':''}">${c}</button>`).join("");
   document.querySelectorAll("#cats button").forEach(b=>b.onclick=()=>{ curCat=b.dataset.c; renderCats(); });
   $("chips").innerHTML = TAGS[curCat].map(([jp,en])=>`<button data-t="${en}">${jp}</button>`).join("");
-  document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>{
-    const t = b.dataset.t, ta = $("prompt");
-    ta.value = ta.value.trim() ? ta.value.replace(/,?\s*$/,"") + ", " + t : t;
-  });
+  document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>{ toggleTag($("prompt"), b.dataset.t); syncChips(); });
+  syncChips();
 }
 let curNegCat = "画質";
 function renderNegCats(){
   $("negcats").innerHTML = Object.keys(NEGTAGS).map(c=>`<button data-c="${c}" class="${c===curNegCat?'on':''}">${c}</button>`).join("");
   document.querySelectorAll("#negcats button").forEach(b=>b.onclick=()=>{ curNegCat=b.dataset.c; renderNegCats(); });
   $("negchips").innerHTML = NEGTAGS[curNegCat].map(([jp,en])=>`<button data-t="${en}">${jp}</button>`).join("");
-  document.querySelectorAll("#negchips button").forEach(b=>b.onclick=()=>{
-    const t = b.dataset.t, ta = $("neg");
-    if(ta.value.includes(t.split(",")[0])) return;
-    ta.value = ta.value.trim() ? ta.value.replace(/,?\s*$/,"") + ", " + t : t;
-  });
+  document.querySelectorAll("#negchips button").forEach(b=>b.onclick=()=>{ toggleTag($("neg"), b.dataset.t); syncChips(); });
+  syncChips();
 }
+$("prompt").addEventListener("input", syncChips);
+$("neg").addEventListener("input", syncChips);
 async function pollProgress(){
   try{ const r = await fetch("/sdapi/v1/progress"); const p = await r.json();
     $("status").textContent = p.progress>0 ? `生成中… ${Math.round(p.progress*100)}%` : "生成中…";
