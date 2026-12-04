@@ -21,7 +21,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/sdapi/"):
             return self._proxy()
-        path = "/index.html" if self.path in ("/", "") else self.path.split("?")[0]
+        path = self.path.split("?")[0]
+        if path in ("/", ""): path = "/index.html"
         fp = os.path.join(HERE, path.lstrip("/"))
         if os.path.isfile(fp):
             with open(fp, "rb") as f: data = f.read()
