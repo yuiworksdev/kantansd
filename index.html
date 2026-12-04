@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かんたんSD（仮）</title>
+<style>
+  :root{ --bg:#111418; --card:#1b1f26; --line:#2c323d; --txt:#e8eaee; --sub:#9aa3b2; --acc:#4f8cff; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--txt); font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  header{ padding:14px 16px 6px; font-size:20px; font-weight:700; }
+  .wrap{ max-width:640px; margin:0 auto; padding:8px 12px 40px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  label{ display:block; font-size:13px; color:var(--sub); margin:0 0 6px; }
+  select, textarea, input{ width:100%; background:#0d0f12; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:12px; font-size:16px; }
+  textarea{ min-height:84px; resize:vertical; }
+  .presets{ display:flex; gap:8px; }
+  .presets button{ flex:1; padding:12px 4px; border-radius:10px; border:1px solid var(--line); background:#0d0f12; color:var(--txt); font-size:15px; }
+  .presets button.on{ background:var(--acc); border-color:var(--acc); color:#fff; font-weight:700; }
+  .cats{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .cats button{ padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:#0d0f12; color:var(--sub); font-size:13px; }
+  .cats button.on{ color:#fff; border-color:var(--acc); background:#23406e; }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chips button{ padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#232833; color:var(--txt); font-size:14px; }
+  .gen{ width:100%; padding:16px; font-size:18px; font-weight:700; border:none; border-radius:14px; background:var(--acc); color:#fff; }
+  .gen:disabled{ opacity:.5; }
+  .status{ text-align:center; color:var(--sub); font-size:14px; min-height:20px; margin:10px 0 0; }
+  details summary{ color:var(--sub); font-size:14px; padding:4px 0; cursor:pointer; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #result img, .gal img{ width:100%; border-radius:10px; display:block; }
+  .gal{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .row{ display:flex; gap:8px; margin-top:10px; }
+  .row a, .row button{ flex:1; text-align:center; padding:12px; border-radius:10px; background:#232833; color:var(--txt); text-decoration:none; border:1px solid var(--line); font-size:15px; }
+  .widebtn{ width:100%; margin-top:10px; padding:12px; border-radius:10px; border:1px solid var(--line); background:#232833; color:var(--txt); font-size:15px; }
+  .mcard{ border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; background:#14171d; }
+  .mcard h3{ margin:0 0 4px; font-size:16px; }
+  .badge{ display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--sub); margin-left:6px; vertical-align:middle; }
+  .badge.ok{ color:#7ee2a0; border-color:#2c5c3e; }
+  .badge.none{ color:#e2b07e; border-color:#5c4a2c; }
+  .mrow{ font-size:13px; color:var(--sub); margin-top:4px; }
+  .mrow b{ color:var(--txt); font-weight:600; }
+  .mact{ display:block; text-align:center; margin-top:10px; padding:11px; border-radius:10px; background:var(--acc); color:#fff; text-decoration:none; border:none; font-size:15px; font-weight:700; width:100%; }
+  .mact.dl{ background:#232833; color:var(--txt); border:1px solid var(--line); font-weight:400; }
+  .helpbtn{ float:right; margin:12px 16px 0 0; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:#232833; color:var(--txt); font-size:13px; }
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:flex-start; justify-content:center; padding:24px 14px; z-index:50; overflow-y:auto; }
+  .overlay.open{ display:flex; }
+  .modal{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; max-width:560px; width:100%; }
+  .modal h2{ margin:0 0 6px; font-size:18px; }
+  .modal .lead{ color:var(--sub); font-size:13px; margin:0 0 12px; }
+  .step{ display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+  .snum{ flex:0 0 28px; height:28px; border-radius:50%; background:#232833; border:1px solid var(--line); text-align:center; line-height:28px; font-size:14px; }
+  .step.done .snum{ background:#2c5c3e; border-color:#2c5c3e; color:#fff; }
+  .step.ng .snum{ background:#5c3a2c; border-color:#5c3a2c; color:#fff; }
+  .stitle{ font-size:15px; font-weight:700; }
+  .sdesc{ font-size:13px; color:var(--sub); margin-top:2px; }
+  .sstat{ font-size:12px; margin-top:3px; }
+  .sstat.ok{ color:#7ee2a0; } .sstat.ng{ color:#e2b07e; }
+</style>
+</head>
+<body>
+<button class="helpbtn" id="helpBtn">はじめての人へ</button>
+<header>かんたんSD（仮）</header>
+<div class="wrap">
+
+  <div class="card">
+    <label>モデル（絵柄）</label>
+    <select id="model"><option>読み込み中…</option></select>
+    <button class="widebtn" id="openModels">モデル一覧から選ぶ（おすすめ・入手先つき）</button>
+    <div id="modelPage" style="display:none">
+      <div id="modelList"></div>
+      <p style="font-size:12px;color:var(--sub)">未導入のモデルは「入手先ページ」からダウンロードして、Forgeの models/Stable-diffusion フォルダに入れると使えるようになります（このページを再読み込み）。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>PCスペック（選ぶとサイズと細かさが自動で変わります）</label>
+    <div class="presets" id="specs">
+      <button data-s="high">しっかり<br><span style="font-size:11px">VRAM 12GB〜</span></button>
+      <button data-s="mid" class="on">ふつう<br><span style="font-size:11px">VRAM 8GB</span></button>
+      <button data-s="low">軽め<br><span style="font-size:11px">VRAM 4〜6GB</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>作り方プリセット</label>
+    <div class="presets" id="presets">
+      <button data-p="illust" class="on">イラスト</button>
+      <button data-p="photo">実写</button>
+      <button data-p="fast">お試し（速い）</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>描きたいもの（タグをタップで追加）</label>
+    <div class="cats" id="cats"></div>
+    <div class="chips" id="chips"></div>
+    <div style="height:10px"></div>
+    <textarea id="prompt" placeholder="例：1girl, cafe, smile"></textarea>
+    <div style="height:10px"></div>
+    <label>入れないもの（ネガティブ）</label>
+    <textarea id="neg" style="min-height:56px"></textarea>
+    <div style="height:8px"></div>
+    <label>ネガティブもタップで追加</label>
+    <div class="cats" id="negcats"></div>
+    <div class="chips" id="negchips"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>詳細設定（サイズ・細かさ・絵の濃さ）</summary>
+      <div style="height:8px"></div>
+      <div class="grid">
+        <div><label>サイズ</label>
+          <select id="size">
+            <option value="1024x1536">大きい縦 1024×1536</option>
+            <option value="832x1216">縦長 832×1216</option>
+            <option value="512x768">小さい縦 512×768</option>
+            <option value="1536x1024">大きい横 1536×1024</option>
+            <option value="1216x832">横長 1216×832</option>
+            <option value="768x512">小さい横 768×512</option>
+            <option value="1024x1024">正方形 1024×1024</option>
+            <option value="512x512">小さい正方形 512×512</option>
+          </select></div>
+        <div><label>細かさ（ステップ数）</label><input id="steps" type="number" value="28" min="1" max="80"></div>
+        <div><label>絵の濃さ（CFG）</label><input id="cfg" type="number" value="6" step="0.5" min="1" max="20"></div>
+        <div><label>シード（-1でランダム）</label><input id="seed" type="number" value="-1"></div>
+      </div>
+      <div style="height:8px"></div>
+      <label>描き方（サンプラー）</label>
+      <select id="sampler">
+        <option>Euler a</option><option>DPM++ 2M SDE</option><option>DPM++ 2M</option><option>DPM++ SDE</option>
+      </select>
+    </details>
+  </div>
+
+  <button class="gen" id="gen">生成する</button>
+  <p class="status" id="status"></p>
+
+  <div class="card" id="resultCard" style="display:none">
+    <div id="result"></div>
+    <div class="row">
+      <a id="dl" download="sd.png">保存する</a>
+      <button id="reuse">この設定を残す</button>
+    </div>
+  </div>
+
+  <div class="card" id="galCard" style="display:none">
+    <label>履歴</label>
+    <div class="gal" id="gal"></div>
+  </div>
+
+</div>
+
+<div class="overlay" id="intro">
+  <div class="modal">
+    <h2>初めて生成する人へ</h2>
+    <p class="lead">生成までの道のりは4ステップ。今どこまで進んでるか、このページが自動でチェックします。</p>
+    <div class="step" id="step1">
+      <div class="snum">1</div>
+      <div><div class="stitle">Forgeを起動する</div>
+      <div class="sdesc">生成エンジンの「Forge-Neo」がPCで起動している必要があります。まだ入れてない人は、まずForge-Neo本体の導入から（配布元の導入記事を見てね）。</div>
+      <div class="sstat" id="stat1">チェック中…</div></div>
+    </div>
+    <div class="step" id="step2">
+      <div class="snum">2</div>
+      <div><div class="stitle">モデルを入れる</div>
+      <div class="sdesc">絵柄のもとになる「モデル」が1つ以上必要です。ダウンロードしたファイルを Forge の models/Stable-diffusion フォルダに入れます。</div>
+      <div class="sstat" id="stat2">チェック中…</div></div>
+    </div>
+    <div class="step" id="step3">
+      <div class="snum">3</div>
+      <div><div class="stitle">PCスペックと作り方を選ぶ</div>
+      <div class="sdesc">自分のPCのスペック（グラボのメモリ量）と、イラスト／実写のプリセットを選ぶだけ。細かい設定は自動で決まります。</div>
+      <div class="sstat ok">このページで選べます</div></div>
+    </div>
+    <div class="step" id="step4">
+      <div class="snum">4</div>
+      <div><div class="stitle">タグを選んで生成</div>
+      <div class="sdesc">描きたいものを日本語タグのタップで選んで、「生成する」を押すだけ。英語を打たなくて大丈夫です。</div>
+      <div class="sstat ok">準備ができたらすぐ作れます</div></div>
+    </div>
+    <button class="mact dl" id="introModels" style="margin-top:14px">モデル一覧を見る（入手先つき）</button>
+    <button class="mact" id="introClose">はじめる</button>
+  </div>
+</div>
+
+<script>
+const TAGS = {
+  "人物": [["女性1人","1girl, solo"],["大人の女性","adult woman"],["熟女","mature female"],["人妻","housewife, married woman"],["OL","office lady"],["お母さん","mother"],["ギャル","gyaru, tanned skin"],["清楚系","elegant woman"],["モデル体型","fashion model"]],
+  "体型": [["細身","slim body"],["普通","average body"],["ぽっちゃり","plump body, soft belly"],["むっちり","curvy body, thick thighs"],["巨乳","large breasts"],["中くらい","medium breasts"],["小ぶり","small breasts"],["垂れ気味","sagging breasts"],["美脚","beautiful legs, long legs"]],
+  "髪": [["黒髪ロング","black hair, long hair"],["黒髪ミディアム","black hair, medium hair"],["茶髪ロング","brown hair, long hair"],["茶髪ボブ","brown hair, bob hair"],["金髪","blonde hair, long hair"],["銀髪","grey hair, long hair"],["ピンク髪","pink hair"],["ポニーテール","ponytail"],["ツインテール","twintails"],["お団子","hair bun"],["ウェーブ","wavy hair"],["ストレート","straight hair"],["前髪あり","bangs"],["三つ編み","braid"]],
+  "顔": [["眼鏡","glasses"],["そばかす","freckles"],["ほくろ","mole"],["濃いメイク","heavy makeup, red lipstick"],["薄メイク","light makeup"],["ピアス","earrings"],["泣きぼくろ","mole under eye"],["八重歯","fang"]],
+  "表情": [["笑顔","smile"],["大笑い","laughing, open mouth"],["照れ","embarrassed, blush"],["ウインク","wink, one eye closed"],["上目遣い","looking up at viewer"],["真顔","serious expression"],["眠そう","sleepy"],["驚き","surprised"],["カメラ目線","looking at viewer"],["視線そらし","looking away"],["目を閉じる","closed eyes"],["口を開ける","open mouth"]],
+  "衣装": [["ワンピース","dress"],["ニット","knit sweater"],["ブラウス","blouse"],["タイトスカート","pencil skirt"],["スーツ","business suit"],["カーディガン","cardigan"],["Tシャツ","t-shirt"],["ジーンズ","jeans"],["ドレス（豪華）","evening gown"],["エプロン","apron"],["裸エプロン","nude apron"],["メイド服","maid outfit"],["ナース服","nurse outfit"],["巫女服","miko outfit"],["着物","kimono"],["浴衣","yukata"]],
+  "水着・下着": [["ビキニ","bikini"],["ワンピース水着","one-piece swimsuit"],["競泳水着","competition swimsuit"],["ランジェリー","lingerie"],["レースの下着","lace lingerie"],["ガーターベルト","garter belt"],["ストッキング","stockings"],["パンスト","pantyhose"],["タオル巻き","towel around body"]],
+  "場所": [["カフェ","cafe"],["自宅リビング","living room"],["ベッドの上","on bed"],["キッチン","kitchen"],["オフィス","office"],["海辺","beach"],["プール","swimming pool"],["温泉","onsen"],["旅館","ryokan, japanese inn"],["書店","bookstore"],["公園","park"],["夜の街","city at night"],["雨の日","rain"],["桜の下","cherry blossoms"],["雪景色","snow"]],
+  "ポーズ": [["立ち","standing"],["座り","sitting"],["椅子に座る","sitting on chair"],["膝立ち","kneeling"],["寝転び","lying"],["うつ伏せ","lying on stomach"],["脚組み","crossed legs"],["振り向き","looking back"],["頬杖","chin rest"],["手を振る","waving"],["両手を上げる","arms up"],["髪を触る","hand in hair"]],
+  "構図": [["全身","full body"],["膝上","cowboy shot"],["上半身","upper body"],["顔アップ","close-up"],["後ろから","from behind"],["横から","from side"],["上から","from above"],["下から","from below"],["遠近（手前大）","foreshortening"],["自撮り風","selfie"]],
+  "雰囲気": [["自然光","natural light, sunlight"],["夕景","sunset"],["夜景","night, city lights"],["室内光","indoor lighting"],["映画風","cinematic lighting"],["柔らかい光","soft lighting"],["逆光","backlighting"]],
+  "実写": [["写真そのもの","photorealistic, photograph"],["スマホ撮影","smartphone photo, candid"],["素人写真感","amateur photo, snapshot"],["無加工の肌","natural skin, skin texture, pores"],["フィルム写真","film grain"],["プロ撮影","professional photo, studio lighting"]],
+  "品質": [["高品質セット","masterpiece, best quality, amazing quality, very aesthetic, absurdres"],["細部まで","detailed, intricate details"],["鮮やか","vivid colors"]]
+};
+const PRESETS = {
+  illust:{ sampler:"Euler a", steps:28, cfg:6, size:"832x1216",
+    neg:"lowres, bad anatomy, bad hands, missing fingers, extra digit, worst quality, low quality, blurry, watermark, text, child, loli, young looking, censored, mosaic" },
+  photo:{ sampler:"DPM++ 2M SDE", steps:30, cfg:4, size:"832x1216",
+    neg:"anime, illustration, painting, CGI, 3d render, cartoon, deformed hands, extra fingers, bad anatomy, blurry, lowres, watermark, text, plastic skin, airbrushed, child, teenager, young looking, censored, mosaic" },
+  fast:{ sampler:"Euler a", steps:15, cfg:6, size:"512x768",
+    neg:"lowres, bad anatomy, bad hands, worst quality, blurry, watermark, child, loli" }
+};
+const NEGTAGS = {
+  "画質": [["低画質","worst quality, low quality"],["ぼやけ","blurry, out of focus"],["色あせ","dull colors, faded"],["圧縮感","jpeg artifacts"]],
+  "手・指": [["指が多い","extra fingers"],["指が少ない","missing fingers"],["手の崩れ","deformed hands, bad hands"],["指が融合","fused fingers"],["腕・脚が多い","extra arms, extra limbs"]],
+  "顔・体": [["顔の崩れ","deformed face, ugly face"],["寄り目","cross-eyed"],["体の崩れ","bad anatomy, deformed body"],["首が長い","long neck"],["複数人になる","multiple girls, duplicate"]],
+  "文字・ロゴ": [["文字","text, letters"],["ロゴ・透かし","watermark, logo, signature"],["字幕","subtitles"]],
+  "検閲": [["モザイク","censored, mosaic censoring"],["バー検閲","bar censor"]],
+  "実写でNG": [["アニメ絵","anime, illustration, painting"],["3D・CG感","CGI, 3d render, cartoon"],["人形肌","plastic skin, airbrushed, doll-like"]],
+  "イラストでNG": [["実写感","photorealistic, photograph, realistic"],["写真の粒感","raw photo, film grain"]],
+  "年齢": [["若く見える","child, teenager, young looking, loli"]]
+};
+const SPECS = {
+  high:{ stepsBonus:10, size:{ p:"1024x1536", l:"1536x1024", s:"1024x1024" } },
+  mid:{ stepsBonus:0, size:{ p:"832x1216", l:"1216x832", s:"1024x1024" } },
+  low:{ stepsBonus:-8, size:{ p:"512x768", l:"768x512", s:"512x512" } }
+};
+let curSpec = "mid";
+let curPreset = "illust";
+const $ = id => document.getElementById(id);
+function applySpec(){
+  const sp = SPECS[curSpec];
+  const base = PRESETS[curPreset].steps;
+  $("steps").value = Math.max(10, Math.min(80, base + sp.stepsBonus));
+  const cur = $("size").value.split("x").map(Number);
+  const ori = cur[0] > cur[1] ? "l" : (cur[0] < cur[1] ? "p" : "s");
+  $("size").value = sp.size[ori];
+}
+function setSpec(name){
+  curSpec = name;
+  document.querySelectorAll("#specs button").forEach(b=>b.classList.toggle("on", b.dataset.s===name));
+  applySpec();
+}
+document.querySelectorAll("#specs button").forEach(b=>b.onclick=()=>setSpec(b.dataset.s));
+
+const MODEL_CATALOG = [
+  { key:"WAI-Nsfw-Illustrious-17", name:"WAI-NSFW-illustrious v17", kind:"イラスト", sampler:"Euler a", steps:28, cfg:6,
+    good:"イラストの本命。安定して何でも描ける", url:"https://civitai.com/models/827184" },
+  { key:"NovaAnimeILV190", name:"Nova Anime XL IL v19", kind:"イラスト", sampler:"Euler a", steps:28, cfg:6,
+    good:"WAIより暖色・高彩度で肌ツヤ寄り。WAIの設定がそのまま効く", url:"https://civitai.com/models/376130" },
+  { key:"AutismMix-ASB1_confetti", name:"AutismMix SDXL Confetti", kind:"イラスト", sampler:"Euler a", steps:25, cfg:6,
+    good:"フラットなセル塗り。表情が強い（Pony系：score_9形式のプロンプト）", url:"https://civitai.com/models/288584" },
+  { key:"blue_pencil-XL-v7.0.0", name:"blue_pencil-XL v7", kind:"イラスト", sampler:"Euler a", steps:28, cfg:6,
+    good:"2.5次元で立体感とツヤが強い。映画寄りの絵作り", url:"https://civitai.com/models/119012" },
+  { key:"bigLust_v16", name:"Big Lust v1.6", kind:"実写", sampler:"DPM++ 2M SDE", steps:35, cfg:3.5,
+    good:"実写R18の本命。顔の自然さと解剖学の両立がいちばん強い", url:"https://civitai.com/models/575395" },
+  { key:"big-asp-v2", name:"bigASP v2.0", kind:"実写", sampler:"DPM++ 2M SDE", steps:40, cfg:2.5,
+    good:"素人写真感。顔が崩れにくく、手の再現が正確", url:"https://huggingface.co/fancyfeast/big-asp-v2" },
+  { key:"lustify_v9", name:"LUSTIFY! ZENITH V9", kind:"実写", sampler:"DPM++ 2M SDE", steps:30, cfg:4,
+    good:"局部のクローズアップに強い。NSFW寄りの絵作り", url:"https://civitai.com/models/573152" },
+  { key:"RealVisXL_V5.0", name:"RealVisXL V5.0", kind:"実写", sampler:"DPM++ 2M", steps:30, cfg:7,
+    good:"顔・着衣の実写は写真級。R18の解剖学は弱い", url:"https://huggingface.co/SG161222/RealVisXL_V5.0" },
+  { key:"CyberRealisticPony", name:"CyberRealistic Pony v18", kind:"実写", sampler:"DPM++ 2M SDE", steps:30, cfg:5,
+    good:"Pony系の実写。未導入（商用OK確認済み）", url:"https://civitai.com/models/443821" },
+  { key:"epiCRealism", name:"epiCRealism XL", kind:"実写", sampler:"DPM++ 2M", steps:30, cfg:7,
+    good:"ポートレート・顔の作り込みが強い。未導入（商用OK確認済み）", url:"https://civitai.com/models/277058" }
+];
+let installedModels = [];
+function renderModels(){
+  const cur = $("model").value;
+  $("modelList").innerHTML = MODEL_CATALOG.map((m,i)=>{
+    const found = installedModels.find(t=>t.toLowerCase().includes(m.key.toLowerCase()));
+    const isCur = found && cur===found;
+    const head = `<h3>${m.name}<span class="badge">${m.kind}</span>${found?`<span class="badge ok">${isCur?"使用中":"導入済み"}</span>`:`<span class="badge none">未導入</span>`}</h3>`;
+    const rows = `<div class="mrow">推奨設定： <b>${m.sampler} / ${m.steps}ステップ / CFG ${m.cfg}</b></div><div class="mrow">${m.good}</div>`;
+    const act = found
+      ? `<button class="mact" data-use="${i}">このモデルを使う</button>`
+      : `<a class="mact dl" href="${m.url}" target="_blank" rel="noopener">入手先ページを開く</a>`;
+    return `<div class="mcard">${head}${rows}${act}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>useModel(MODEL_CATALOG[Number(b.dataset.use)]));
+}
+function useModel(m){
+  const found = installedModels.find(t=>t.toLowerCase().includes(m.key.toLowerCase()));
+  if(!found) return;
+  $("model").value = found;
+  setPreset(m.kind==="実写" ? "photo" : "illust");
+  $("sampler").value = m.sampler; $("cfg").value = m.cfg;
+  $("steps").value = Math.max(10, Math.min(80, m.steps + SPECS[curSpec].stepsBonus));
+  if(m.sampler.includes("SDE")) { /* Karrasは生成時に自動付与 */ }
+  document.getElementById("modelPage").style.display = "none";
+  renderModels();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+$("openModels").onclick = ()=>{
+  const p = document.getElementById("modelPage");
+  p.style.display = p.style.display==="none" ? "block" : "none";
+  if(p.style.display==="block") renderModels();
+};
+$("model").onchange = ()=>renderModels();
+function renderIntro(connected, count){
+  const s1 = document.getElementById("step1"), s2 = document.getElementById("step2");
+  s1.className = "step " + (connected ? "done" : "ng");
+  document.getElementById("stat1").className = "sstat " + (connected ? "ok" : "ng");
+  document.getElementById("stat1").textContent = connected ? "✓ Forgeに接続できています" : "✗ まだ接続できていません。Forgeを起動して、このページを再読み込みしてください";
+  s2.className = "step " + (count > 0 ? "done" : "ng");
+  document.getElementById("stat2").className = "sstat " + (count > 0 ? "ok" : "ng");
+  document.getElementById("stat2").textContent = count > 0 ? `✓ モデルが ${count} 件入っています` : "✗ モデルがまだ入っていません。下の「モデル一覧」から入手先を開けます";
+}
+function openIntro(){ document.getElementById("intro").classList.add("open"); }
+function closeIntro(){ document.getElementById("intro").classList.remove("open"); try{ localStorage.setItem("ksd_intro_done","1"); }catch(e){} }
+document.getElementById("introClose").onclick = closeIntro;
+document.getElementById("helpBtn").onclick = openIntro;
+document.getElementById("introModels").onclick = ()=>{
+  closeIntro();
+  const p = document.getElementById("modelPage"); p.style.display = "block"; renderModels();
+  document.getElementById("openModels").scrollIntoView({behavior:"smooth"});
+};
+async function loadModels(){
+  let connected = false, count = 0;
+  try{
+    const r = await fetch("/sdapi/v1/sd-models"); const ms = await r.json();
+    installedModels = ms.map(m=>m.title);
+    connected = true; count = ms.length;
+    $("model").innerHTML = ms.map(m=>`<option value="${m.title}">${m.model_name}</option>`).join("");
+    renderModels();
+  }catch(e){ $("model").innerHTML = "<option>Forgeに接続できません</option>"; }
+  renderIntro(connected, count);
+  let seen = false; try{ seen = !!localStorage.getItem("ksd_intro_done"); }catch(e){}
+  if(!seen || !connected || count === 0) openIntro();
+}
+function setPreset(name){
+  curPreset = name; const p = PRESETS[name];
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on", b.dataset.p===name));
+  $("sampler").value = p.sampler; $("steps").value = p.steps; $("cfg").value = p.cfg;
+  $("size").value = p.size; $("neg").value = p.neg;
+  applySpec();
+}
+document.querySelectorAll("#presets button").forEach(b=>b.onclick=()=>setPreset(b.dataset.p));
+
+let curCat = "人物";
+function renderCats(){
+  $("cats").innerHTML = Object.keys(TAGS).map(c=>`<button data-c="${c}" class="${c===curCat?'on':''}">${c}</button>`).join("");
+  document.querySelectorAll("#cats button").forEach(b=>b.onclick=()=>{ curCat=b.dataset.c; renderCats(); });
+  $("chips").innerHTML = TAGS[curCat].map(([jp,en])=>`<button data-t="${en}">${jp}</button>`).join("");
+  document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>{
+    const t = b.dataset.t, ta = $("prompt");
+    ta.value = ta.value.trim() ? ta.value.replace(/,?\s*$/,"") + ", " + t : t;
+  });
+}
+let curNegCat = "画質";
+function renderNegCats(){
+  $("negcats").innerHTML = Object.keys(NEGTAGS).map(c=>`<button data-c="${c}" class="${c===curNegCat?'on':''}">${c}</button>`).join("");
+  document.querySelectorAll("#negcats button").forEach(b=>b.onclick=()=>{ curNegCat=b.dataset.c; renderNegCats(); });
+  $("negchips").innerHTML = NEGTAGS[curNegCat].map(([jp,en])=>`<button data-t="${en}">${jp}</button>`).join("");
+  document.querySelectorAll("#negchips button").forEach(b=>b.onclick=()=>{
+    const t = b.dataset.t, ta = $("neg");
+    if(ta.value.includes(t.split(",")[0])) return;
+    ta.value = ta.value.trim() ? ta.value.replace(/,?\s*$/,"") + ", " + t : t;
+  });
+}
+async function pollProgress(){
+  try{ const r = await fetch("/sdapi/v1/progress"); const p = await r.json();
+    $("status").textContent = p.progress>0 ? `生成中… ${Math.round(p.progress*100)}%` : "生成中…";
+  }catch(e){}
+}
+$("gen").onclick = async ()=>{
+  const btn = $("gen"); btn.disabled = true; $("status").textContent = "生成中…";
+  const timer = setInterval(pollProgress, 1500);
+  const [w,h] = $("size").value.split("x").map(Number);
+  const isPony = false;
+  const payload = { prompt:$("prompt").value, negative_prompt:$("neg").value,
+    seed:Number($("seed").value), sampler_name:$("sampler").value,
+    steps:Number($("steps").value), cfg_scale:Number($("cfg").value),
+    width:w, height:h, batch_size:1,
+    override_settings:{ sd_model_checkpoint:$("model").value, CLIP_stop_at_last_layers:2 } };
+  if($("sampler").value.includes("SDE") || curPreset==="photo") payload.schedule_type = "Karras";
+  try{
+    const r = await fetch("/sdapi/v1/txt2img", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+    const d = await r.json();
+    const src = "data:image/png;base64," + d.images[0];
+    $("result").innerHTML = `<img src="${src}">`; $("dl").href = src;
+    $("resultCard").style.display = "block";
+    const g = document.createElement("img"); g.src = src; g.onclick = ()=>{ $("result").innerHTML=`<img src="${src}">`; $("dl").href=src; $("resultCard").style.display="block"; window.scrollTo({top:0,behavior:"smooth"}); };
+    $("gal").prepend(g); $("galCard").style.display = "block";
+    $("status").textContent = "できました";
+  }catch(e){ $("status").textContent = "失敗しました。Forgeが起動しているか確認してください"; }
+  clearInterval(timer); btn.disabled = false;
+};
+$("reuse").onclick = ()=>window.scrollTo({top:0,behavior:"smooth"});
+loadModels(); setPreset("illust"); renderCats(); renderNegCats();
+</script>
+</body>
+</html>
