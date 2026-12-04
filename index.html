@@ -326,6 +326,10 @@ async function loadModels(){
   renderIntro(connected, count);
   let seen = false; try{ seen = !!localStorage.getItem("ksd_intro_done"); }catch(e){}
   if(!seen || !connected || count === 0) openIntro();
+  const shot = new URLSearchParams(location.search).get("shot");
+  if(shot === "top") closeIntro();
+  if(shot === "intro") openIntro();
+  if(shot === "models"){ closeIntro(); const p = document.getElementById("modelPage"); p.style.display = "block"; renderModels(); }
 }
 function setPreset(name){
   curPreset = name; const p = PRESETS[name];
