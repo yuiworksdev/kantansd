@@ -67,8 +67,25 @@ pause
 exit /b 0
 :noforge
 echo  [NG] Forge-Neo ga mitsukarimasen deshita.
-echo  start.bat wo memocho nado de hiraite, FORGE_MANUAL no gyou ni
+echo  KantanSD wo tsukau ni ha, saki ni Forge-Neo hontai ga hitsuyou desu.
+echo.
+set /p "ANS=Forge-Neo no install page wo hirakimasu ka? - Y / N: "
+if /i "%ANS%"=="Y" goto openinstall
+echo.
+echo  Ato de ireru baai ha, GitHub de tsugi wo mite kudasai:
+echo  Haoming02/sd-webui-forge-classic - neo branch
+echo  Ireta ato, mou ichido start.bat wo hiraite kudasai.
+echo  Irete aru no ni dete konai toki ha, start.bat no FORGE_MANUAL ni
 echo  jibun no sd-webui-forge-neo folder no basho wo kaitte kudasai.
+echo.
+pause
+exit /b 1
+:openinstall
+start "" "https://github.com/Haoming02/sd-webui-forge-classic/tree/neo"
+echo.
+echo  Browser de install page wo hirakimashita.
+echo  Page no Installation no junban dori ni irete kudasai.
+echo  Ireta ato, mou ichido start.bat wo hiraite kudasai.
 echo.
 pause
 exit /b 1
